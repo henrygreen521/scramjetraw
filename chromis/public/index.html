@@ -3508,6 +3508,7 @@ function appWeb(b,w,o){
       const c=await sjController();if(t.tok!==my)return;
       if(!t.sj){
         const f=document.createElement('iframe');
+        f.allow='fullscreen; autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;
         t.sj=c.createFrame(f);
         f.addEventListener('load',()=>{
           if(f.parentNode!==t.el)return;
@@ -7241,6 +7242,20 @@ var AppStore=(function(){
 /* ---- Updates app ---- */
 IC.updates='<circle cx="24" cy="24" r="23" fill="#188038"/><path d="M34 24a10 10 0 1 1-3-7.1" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><path d="M34 11v7h-7" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>';
 APPS.updates={name:'Updates',w:500,h:600,render:appUpdates};
+/* ---- YouTube app: its own window, loaded through Scramjet ---- */
+IC.youtube='<circle cx="24" cy="24" r="22" fill="#d93025"/><path d="M19 15l15 9-15 9z" fill="#fff"/>';
+APPS.youtube={name:'YouTube',w:1000,h:640,render:(b,w)=>{
+  b.innerHTML='<div class="wmsg">Loading YouTube…</div>';
+  if(!sjOn()){b.innerHTML='<div class="wmsg err">YouTube needs Scramjet. Open this from your hosted site.</div>';return}
+  sjController().then(c=>{
+    if(w.closed)return;
+    const f=document.createElement('iframe');
+    f.allow='fullscreen; autoplay; encrypted-media; picture-in-picture';f.allowFullscreen=true;
+    f.style.cssText='width:100%;height:100%;border:0;display:block';
+    const frame=c.createFrame(f);b.innerHTML='';b.appendChild(f);frame.go('https://www.youtube.com/');
+    w.cleanup.push(()=>{const i=c.frames.indexOf(frame);if(i>=0)c.frames.splice(i,1)});
+  }).catch(e=>{b.innerHTML='<div class="wmsg err">Scramjet failed to start: '+esc(e.message||e)+'</div>'});
+}};
 function appUpdates(b,w){
   WP.css('upd-ui',`.wpu{height:100%;overflow:auto;padding:22px 24px;box-sizing:border-box;background:#fff;color:#202124;font-family:var(--font);user-select:text;-webkit-user-select:text}
 .wpu h2{margin:0 0 2px;font:500 22px var(--font)}
