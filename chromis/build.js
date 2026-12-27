@@ -16,6 +16,23 @@ for (const [to, from] of Object.entries(files)) {
   await fs.copyFile(from, "public/" + to);
 }
 
+// Chrome crashes the tab (STATUS_BREAKPOINT) when a framed page such as YouTube runs a
+// view transition, so skip the animation in proxied pages. The page still updates.
+await fs.appendFile("public/controller/controller.inject.js", `
+;(() => {
+  for (const proto of [globalThis.Document?.prototype, globalThis.Element?.prototype]) {
+    const start = proto?.startViewTransition;
+    if (!start) continue;
+    proto.startViewTransition = function (...args) {
+      const transition = start.apply(this, args);
+      transition.ready.catch(() => {});
+      transition.skipTransition();
+      return transition;
+    };
+  }
+})();
+`);
+
 await fs.writeFile("public/sw.js", `importScripts("/controller/controller.sw.js");
 addEventListener("fetch", (e) => {
   if ($scramjetController.shouldRoute(e)) e.respondWith($scramjetController.route(e));
